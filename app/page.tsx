@@ -4,15 +4,14 @@ import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import FloatingControls from "@/components/FloatingControls";
+import CustomCursor from "@/components/CustomCursor";
+import AmbientParticles from "@/components/AmbientParticles";
 
 export default function HomePage() {
   const [soundOn, setSoundOn] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
 
-  const handleReplayIntro = () => {
-    // Hook up intro overlay timeline here next
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const isPlaying = !isPaused;
 
   return (
     <main
@@ -20,6 +19,9 @@ export default function HomePage() {
         isPaused ? "animations-paused" : ""
       }`}
     >
+      <CustomCursor enabled={isPlaying} />
+      <AmbientParticles isPlaying={isPlaying} />
+
       <Navbar
         soundOn={soundOn}
         onToggleSound={() => setSoundOn((prev) => !prev)}
@@ -27,12 +29,12 @@ export default function HomePage() {
         onTogglePause={() => setIsPaused((prev) => !prev)}
       />
 
-      <Hero />
+      <Hero isPlaying={isPlaying} />
 
       <FloatingControls
         soundOn={soundOn}
         onToggleSound={() => setSoundOn((prev) => !prev)}
-        onReplayIntro={handleReplayIntro}
+        onReplayIntro={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       />
     </main>
   );
