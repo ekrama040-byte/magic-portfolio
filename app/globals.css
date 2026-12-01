@@ -55,3 +55,9 @@
 .animations-paused *::after {
   animation-play-state: paused !important;
 }
+
+/* Hide native cursor only when CustomCursor is mounted in Play mode */
+.has-custom-cursor,
+.has-custom-cursor * {
+  cursor: none !important;
+}
