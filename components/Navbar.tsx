@@ -24,7 +24,7 @@ export default function Navbar({
         <Link href="/" className="flex items-center gap-4 group">
           <div className="relative h-9 w-12 shrink-0">
             <Image
-              src="/logo.png"
+              src="/logo.svg"
               alt="MG Logo"
               fill
               priority
