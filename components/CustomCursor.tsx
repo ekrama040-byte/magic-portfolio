@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 
-type CursorMode = "default" | "pointer" | "release";
+type CursorMode = "default" | "arrow" | "pointer" | "release";
 
 interface CustomCursorProps {
   enabled: boolean;
@@ -40,8 +41,10 @@ export default function CustomCursor({ enabled }: CustomCursorProps) {
 
       if (target.closest('[data-cursor="release"]')) {
         setMode("release");
+      } else if (target.closest('a, [data-cursor="arrow"]')) {
+        setMode("arrow");
       } else if (
-        target.closest('a, button, [role="button"], [data-cursor="pointer"]')
+        target.closest('button, [role="button"], [data-cursor="pointer"]')
       ) {
         setMode("pointer");
       } else {
@@ -58,7 +61,6 @@ export default function CustomCursor({ enabled }: CustomCursorProps) {
 
     let rafId = 0;
     const animate = () => {
-      // Noticeable magnetic lag behind the native OS cursor
       mainPos.x += (mouse.x - mainPos.x) * 0.13;
       mainPos.y += (mouse.y - mainPos.y) * 0.13;
 
@@ -98,7 +100,7 @@ export default function CustomCursor({ enabled }: CustomCursorProps) {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden">
-      {/* Subtle comet trail while moving freely */}
+      {/* Comet trail in default free-move mode */}
       {Array.from({ length: TRAIL_COUNT }).map((_, i) => {
         const size = Math.max(3, 7 - i * 0.9);
         const opacity = mode === "default" ? Math.max(0.1, 0.55 - i * 0.1) : 0;
@@ -114,14 +116,16 @@ export default function CustomCursor({ enabled }: CustomCursorProps) {
         );
       })}
 
-      {/* Lagging indigo orb that pairs with the native OS mouse */}
+      {/* Lagging orb paired with the native OS cursor */}
       <div
         ref={mainRef}
         className={`fixed top-0 left-0 flex items-center justify-center rounded-full will-change-transform transition-[width,height,background-color,box-shadow] duration-300 ease-out ${
           mode === "release"
-            ? "h-[64px] w-[64px] bg-[#5246f5]/90 shadow-[0_0_32px_rgba(92,80,255,0.75)] ring-1 ring-white/25 backdrop-blur-[2px]"
+            ? "h-[64px] w-[64px] bg-[#5246f5]/92 shadow-[0_0_32px_rgba(92,80,255,0.75)] ring-1 ring-white/25 backdrop-blur-[2px]"
+            : mode === "arrow"
+            ? "h-[54px] w-[54px] bg-[#564af5]/92 shadow-[0_0_28px_rgba(92,80,255,0.7)] ring-1 ring-white/20"
             : mode === "pointer"
-            ? "h-[52px] w-[52px] bg-[#5549f5]/85 shadow-[0_0_28px_rgba(92,80,255,0.65)]"
+            ? "h-[34px] w-[34px] bg-[#564af5]/60 shadow-[0_0_20px_rgba(92,80,255,0.55)] ring-1 ring-white/20"
             : "h-[11px] w-[11px] bg-[#6459ff] shadow-[0_0_14px_rgba(100,89,255,0.9)]"
         }`}
       >
@@ -129,6 +133,9 @@ export default function CustomCursor({ enabled }: CustomCursorProps) {
           <span className="text-[9px] font-semibold tracking-[0.16em] text-white uppercase select-none">
             Release
           </span>
+        )}
+        {mode === "arrow" && (
+          <ArrowUpRight className="h-4 w-4 stroke-[2.2] text-white" />
         )}
       </div>
     </div>
