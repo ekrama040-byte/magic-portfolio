@@ -3,39 +3,34 @@
 import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import HeroExperience from "@/components/HeroExperience";
-import FloatingControls from "@/components/FloatingControls";
-import CustomCursor from "@/components/CustomCursor";
-import AmbientParticles from "@/components/AmbientParticles";
+import ManifestoSection from "@/components/ManifestoSection";
+import { IntentionSection } from "@/components/IntentionSection";
 
 export default function HomePage() {
-  const [soundOn, setSoundOn] = useState(true);
+  const [soundOn, setSoundOn] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-
-  const isPlaying = !isPaused;
+  const [manifestoProgress, setManifestoProgress] = useState(0);
 
   return (
-    <main
-      className={`bg-grain relative min-h-screen overflow-x-clip bg-[#21172d] ${
-        isPaused ? "animations-paused" : ""
-      }`}
-    >
-      <CustomCursor enabled={isPlaying} />
-      <AmbientParticles isPlaying={isPlaying} />
-
+    <div className="relative min-h-screen w-full overflow-x-clip">
       <Navbar
         soundOn={soundOn}
         onToggleSound={() => setSoundOn((prev) => !prev)}
         isPaused={isPaused}
         onTogglePause={() => setIsPaused((prev) => !prev)}
+        isLightSurface={manifestoProgress > 0.55}
       />
 
-      <HeroExperience isPlaying={isPlaying} />
+      <main className="relative w-full">
+        <HeroExperience
+          isPlaying={!isPaused}
+          manifestoProgress={manifestoProgress}
+        />
 
-      <FloatingControls
-        soundOn={soundOn}
-        onToggleSound={() => setSoundOn((prev) => !prev)}
-        onReplayIntro={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      />
-    </main>
+        {/* <ManifestoSection onProgressChange={setManifestoProgress} />
+        Next section from video_1.mp4 */}
+      <IntentionSection />
+      </main>
+    </div>
   );
 }
