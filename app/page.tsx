@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Navbar from "@/components/Navbar";
-import Hero from "@/components/Hero";
+import HeroExperience from "@/components/HeroExperience";
 import FloatingControls from "@/components/FloatingControls";
 import CustomCursor from "@/components/CustomCursor";
 import AmbientParticles from "@/components/AmbientParticles";
@@ -15,7 +15,7 @@ export default function HomePage() {
 
   return (
     <main
-      className={`bg-grain relative min-h-screen overflow-hidden bg-[#21172d] ${
+      className={`bg-grain relative min-h-screen overflow-x-clip bg-[#21172d] ${
         isPaused ? "animations-paused" : ""
       }`}
     >
@@ -29,7 +29,7 @@ export default function HomePage() {
         onTogglePause={() => setIsPaused((prev) => !prev)}
       />
 
-      <Hero isPlaying={isPlaying} />
+      <HeroExperience isPlaying={isPlaying} />
 
       <FloatingControls
         soundOn={soundOn}
