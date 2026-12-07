@@ -76,7 +76,7 @@ export default function HomePage() {
           navigateWithMagic("/service", "ANOTHER WORLD, THE SAME WONDER.")
         }
         onAboutClick={() =>
-          navigateWithMagic("#about", "ANOTHER WORLD, THE SAME WONDER.")
+          navigateWithMagic("/about", "ANOTHER WORLD, THE SAME WONDER.")
         }
       />
 
