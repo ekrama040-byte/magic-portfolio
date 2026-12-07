@@ -42,13 +42,15 @@ export default function FloatingControls({
           >
             {/* Minimal animated dot equalizer */}
             <div className="flex items-center gap-[3px]">
-              {[1, 2, 3, 4, 5].map((dot) => (
+              {[0, -0.23, -0.4, -0.12, 0].map((delay, i) => (
                 <span
-                  key={dot}
-                  className={`block w-[2.5px] rounded-full bg-[#e6dcf8] transition-all duration-300 ${
-                    soundOn ? "h-2.5 animate-pulse" : "h-1 opacity-40"
-                  }`}
-                  style={{ animationDelay: `${dot * 120}ms` }}
+                  key={i}
+                  className="block w-[2px] rounded-full bg-[#e6dcf8] transition-[height] duration-300"
+                  style={{
+                    height: 3,
+                    opacity: soundOn ? 1 : 0.4,
+                    animation: soundOn ? `wave 0.65s ease-in-out ${delay}s infinite alternate` : "none",
+                  }}
                 />
               ))}
             </div>
