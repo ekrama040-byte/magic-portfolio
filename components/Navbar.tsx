@@ -123,7 +123,7 @@ export default function Navbar({
             </Link>
 
             <Link
-              href="/#about"
+              href="/about"
               aria-current={isAboutActive ? "page" : undefined}
               onClick={(e) => {
                 if (!onAboutClick) return;
