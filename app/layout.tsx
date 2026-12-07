@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-display",
+const satoshi = localFont({
+  src: "./fonts/Satoshi-Variable.woff2",
+  weight: "300 900",
+  style: "normal",
+  variable: "--font-satoshi",
+  display: "swap",
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-sans",
+const psychedelic = localFont({
+  src: "./fonts/Psychedelic.ttf",
+  weight: "400",
+  style: "normal",
+  variable: "--font-psychedelic",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -26,10 +29,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${jakarta.variable}`}>
-      <body className="bg-[#21172d] text-[#f4effa] font-sans antialiased overflow-x-hidden selection:bg-[#d5bfff]/30">
-        {children}
-      </body>
+    <html
+      lang="en"
+      className={`${satoshi.variable} ${psychedelic.variable}`}
+    >
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }
