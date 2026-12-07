@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { starBus } from "./starBus";
 
 interface PortraitScene3DProps {
   closedSrc: string;
@@ -10,7 +11,7 @@ interface PortraitScene3DProps {
   released: boolean;
   scrollSignal: number;
   storySignal: number;
-  manifestoProgress?: number;
+  hideLocalStar?: boolean;
   onReady?: () => void;
 }
 
@@ -133,6 +134,131 @@ function createEyeBlinkController(initialScrollY: number) {
   };
 }
 
+interface Sparkle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  life: number;
+  size: number;
+  color: string;
+  spin: number;
+}
+
+const SPARKLE_COLORS = ["#d8c7ff", "#b3e6db", "#ffe7a9", "#f6b8ff", "#ffffff"];
+const MAX_SPARKLES = 260;
+
+function createStarTrail() {
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  Object.assign(canvas.style, {
+    position: "fixed",
+    inset: "0",
+    width: "100vw",
+    height: "100vh",
+    pointerEvents: "none",
+    zIndex: "11",
+  } as CSSStyleDeclaration);
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+  const sparkles: Sparkle[] = [];
+  let dpr = 1;
+
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+  };
+  resize();
+  window.addEventListener("resize", resize);
+
+  let lastX: number | null = null;
+  let lastY: number | null = null;
+
+  const emit = (x: number, y: number, travelling: boolean) => {
+    if (lastX === null || lastY === null || !travelling) {
+      lastX = x;
+      lastY = y;
+      return;
+    }
+    const dx = x - lastX;
+    const dy = y - lastY;
+    const dist = Math.hypot(dx, dy);
+    const count = Math.min(6, Math.floor(dist / 5));
+    for (let i = 0; i < count && sparkles.length < MAX_SPARKLES; i++) {
+      const f = Math.random();
+      sparkles.push({
+        x: lastX + dx * f + (Math.random() - 0.5) * 6,
+        y: lastY + dy * f + (Math.random() - 0.5) * 6,
+        vx: -dx * 0.02 + (Math.random() - 0.5) * 8,
+        vy: -dy * 0.02 + (Math.random() - 0.5) * 8 - 4,
+        age: 0,
+        life: 0.9 + Math.random() * 0.9,
+        size: 1 + Math.random() * 2.2,
+        color: SPARKLE_COLORS[(Math.random() * SPARKLE_COLORS.length) | 0],
+        spin: Math.random() * Math.PI,
+      });
+    }
+    lastX = x;
+    lastY = y;
+  };
+
+  const step = (dt: number) => {
+    if (!ctx) return false;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const p = sparkles[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        sparkles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const k = p.age / p.life;
+      const alpha =
+        Math.min(1, k * 8) *
+        (1 - k) *
+        (0.65 + 0.35 * Math.sin(p.age * 18 + p.spin));
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.fillStyle = p.color;
+      const r = p.size * (1 - k * 0.4);
+      if (r > 1.9) {
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - r * 1.8);
+        ctx.quadraticCurveTo(p.x, p.y, p.x + r * 1.8, p.y);
+        ctx.quadraticCurveTo(p.x, p.y, p.x, p.y + r * 1.8);
+        ctx.quadraticCurveTo(p.x, p.y, p.x - r * 1.8, p.y);
+        ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - r * 1.8);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    return sparkles.length > 0;
+  };
+
+  const clear = () => {
+    sparkles.length = 0;
+    lastX = lastY = null;
+    ctx?.clearRect(0, 0, canvas.width, canvas.height);
+  };
+
+  const dispose = () => {
+    window.removeEventListener("resize", resize);
+    canvas.remove();
+  };
+
+  return { emit, step, clear, dispose };
+}
+
 const photoSamplingGLSL = /* glsl */ `
   uniform sampler2D uImage;
   uniform sampler2D uEyesOpen;
@@ -163,7 +289,7 @@ export default function PortraitScene3D({
   released,
   scrollSignal,
   storySignal,
-  manifestoProgress = 0,
+  hideLocalStar = false,
   onReady,
 }: PortraitScene3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -172,7 +298,7 @@ export default function PortraitScene3D({
   const releasedRef = useRef(released);
   const scrollSignalRef = useRef(scrollSignal);
   const storySignalRef = useRef(storySignal);
-  const manifestoProgressRef = useRef(manifestoProgress);
+  const hideLocalStarRef = useRef(hideLocalStar);
   const onReadyRef = useRef(onReady);
   const wakeRef = useRef<() => void>(() => {});
 
@@ -197,9 +323,9 @@ export default function PortraitScene3D({
   }, [storySignal]);
 
   useEffect(() => {
-    manifestoProgressRef.current = manifestoProgress;
+    hideLocalStarRef.current = hideLocalStar;
     wakeRef.current();
-  }, [manifestoProgress]);
+  }, [hideLocalStar]);
 
   useEffect(() => {
     onReadyRef.current = onReady;
@@ -265,6 +391,15 @@ export default function PortraitScene3D({
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
     camera.position.z = 7.6;
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const starTrail = reduceMotion ? null : createStarTrail();
+    const starWorld = new THREE.Vector3();
+    const starWorldScale = new THREE.Vector3();
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(20));
+    let lastAreaX: number | null = null;
 
     const envTex = createStudioEnvTexture();
     scene.environment = envTex;
@@ -704,7 +839,6 @@ export default function PortraitScene3D({
     let starHoverMix = 0;
     const starTargetOffset = new THREE.Vector2(0, 0);
     const starCurrentOffset = new THREE.Vector2(0, 0);
-    const starCurrent = new THREE.Vector2(starRest.x, starRest.y);
 
     let pearlHovered = false;
     let pearlHoverMix = 0;
@@ -826,27 +960,13 @@ export default function PortraitScene3D({
       const targetStory = paused ? 0 : storySignalRef.current;
       uniforms.uStory.value += (targetStory - uniforms.uStory.value) * damp;
 
-      const mp = paused
-        ? 0
-        : Math.max(0, Math.min(1, manifestoProgressRef.current));
       const burst = uniforms.uBurst.value;
 
       uniforms.uEyeOpenness.value = updateEyeBlink(
         now,
         window.scrollY,
-        !paused &&
-          openLoaded &&
-          !releasedRef.current &&
-          burst < 0.04 &&
-          mp < 0.1
+        !paused && openLoaded && !releasedRef.current && burst < 0.04
       );
-
-      const darkFade = 1 - mp;
-      particlesMesh.visible = darkFade > 0.01;
-      ribbonMesh.visible = darkFade > 0.01;
-      orbitsGroup.visible = darkFade > 0.01;
-      pearlMesh.visible = darkFade > 0.01;
-      miniStarMesh.visible = darkFade > 0.01;
 
       portraitMesh.rotation.y = paused ? 0 : 0.035 * targetPtrX;
       particlesMesh.rotation.y = paused
@@ -879,37 +999,23 @@ export default function PortraitScene3D({
         ((starHovered && !paused ? 1 : 0) - starHoverMix) * 0.11;
       starCurrentOffset.lerp(starTargetOffset, 0.12);
 
-      const dipArc = Math.sin(mp * Math.PI);
-      const starStartX = starRest.x + starCurrentOffset.x;
-      const starStartY =
-        (1.4 + 0.11 * Math.sin(0.7 * tAnim) + 0.25 * burst) * starScaleFactor +
-        starCurrentOffset.y;
-
-      const starEndX = -0.22;
-      const starEndY = -0.18;
-
-      const targetX = starStartX + (starEndX - starStartX) * mp - 0.68 * dipArc;
-      const targetY = starStartY + (starEndY - starStartY) * mp - 0.58 * dipArc;
-
-      starCurrent.x += (targetX - starCurrent.x) * 0.1;
-      starCurrent.y += (targetY - starCurrent.y) * 0.1;
-
       starGroup.position.set(
-        starCurrent.x,
-        starCurrent.y + Math.sin(elapsed * 0.9) * 0.08,
+        starRest.x + starCurrentOffset.x,
+        (1.4 + 0.11 * Math.sin(0.7 * tAnim) + 0.25 * burst) * starScaleFactor +
+          starCurrentOffset.y,
         starRest.z + starHoverMix * 0.35
       );
-      starGroup.scale.setScalar(
-        starBaseScale * (1 + starHoverMix * 0.36) * (1 + mp * 0.12)
-      );
+      starGroup.scale.setScalar(starBaseScale * (1 + starHoverMix * 0.36));
 
-      starMesh.rotation.y += 0.008;
+      if (!paused) {
+        starMesh.rotation.y += 0.008;
+        haloMesh.rotation.z += 0.012;
+      }
       starMesh.rotation.x = 0.15 - starCurrentOffset.y * 0.6;
       starMesh.rotation.z = -0.12 + 0.18 * Math.sin(0.4 * tAnim);
-      starMat.emissiveIntensity = 0.05 + starHoverMix * 0.48 + mp * 0.12;
+      starMat.emissiveIntensity = 0.05 + starHoverMix * 0.48;
 
       haloMesh.visible = !paused;
-      haloMesh.rotation.z += 0.012;
       haloMesh.rotation.x = 1.18 + starCurrentOffset.y * 0.35;
       haloMat.emissiveIntensity = 0.08 + starHoverMix * 0.35;
 
@@ -929,16 +1035,49 @@ export default function PortraitScene3D({
         0.3 + 0.12 * tAnim
       );
 
+      const starHandedOff = hideLocalStarRef.current || starBus.hidePortraitStar;
+      starGroup.visible = !starHandedOff;
+
       if (closedLoaded) {
         renderer.render(scene, camera);
       }
 
-      const stillSettling =
-        Math.abs(targetX - starCurrent.x) > 0.002 ||
-        Math.abs(targetY - starCurrent.y) > 0.002 ||
-        Math.abs(targetBurst - burst) > 0.001;
+      // Compute exact world position, distance to camera, and projected pixel size
+      starGroup.updateWorldMatrix(true, false);
+      starGroup.getWorldPosition(starWorld);
+      const distToCam = Math.max(0.1, camera.position.z - starWorld.z);
+      starWorld.project(camera);
+      starGroup.getWorldScale(starWorldScale);
 
-      if (!paused || mp > 0.001 || stillSettling) {
+      const hr = host.getBoundingClientRect();
+      const sx = hr.left + ((starWorld.x + 1) / 2) * hr.width;
+      const sy = hr.top + ((1 - starWorld.y) / 2) * hr.height;
+      const projectedSize =
+        (1.19 * starWorldScale.x * hr.height) / (2 * tanHalfFov * distToCam);
+
+      starBus.portrait.x = sx;
+      starBus.portrait.y = sy;
+      starBus.portrait.size = projectedSize;
+      starBus.portrait.visible = hr.bottom > 0 && hr.top < window.innerHeight;
+
+      let trailAlive = false;
+      if (starTrail) {
+        if (paused || starHandedOff) {
+          starTrail.clear();
+          lastAreaX = null;
+        } else {
+          const areaRect = portraitArea.getBoundingClientRect();
+          const areaMoved =
+            lastAreaX !== null && Math.abs(areaRect.left - lastAreaX) > 0.6;
+          lastAreaX = areaRect.left;
+
+          starTrail.emit(sx, sy, areaMoved && burst < 0.5);
+          trailAlive = starTrail.step(dt);
+        }
+      }
+
+      const stillSettling = Math.abs(targetBurst - burst) > 0.001;
+      if (!paused || stillSettling || trailAlive) {
         rafId = requestAnimationFrame(renderFrame);
       }
     };
@@ -967,7 +1106,13 @@ export default function PortraitScene3D({
 
     const intersectionObs = new IntersectionObserver(([entry]) => {
       isInView = entry.isIntersecting;
-      if (isInView) wake();
+      if (isInView) {
+        wake();
+      } else {
+        starBus.portrait.visible = false;
+        starTrail?.clear();
+        lastAreaX = null;
+      }
     });
     intersectionObs.observe(portraitArea);
 
@@ -1009,6 +1154,9 @@ export default function PortraitScene3D({
       starMat.dispose();
       haloMat.dispose();
       envTex.dispose();
+      starBus.portrait.visible = false;
+      starBus.hidePortraitStar = false;
+      starTrail?.dispose();
       renderer.dispose();
       if (canvas.parentNode === host) {
         host.removeChild(canvas);
