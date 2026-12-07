@@ -3,11 +3,18 @@
 import { ArrowUpRight } from "lucide-react";
 
 interface StoryChaptersSectionProps {
-  heroProgress: number;  // 0 -> 1 as portrait glides from right to left
-  storyProgress: number; // 0 -> 1 across Chapters 01, 02, and 03
+  /** Opacity of chapters 01, 02, 03 (driven by HeroExperience's timeline) */
+  opacities: [number, number, number];
+  shifts?: [number, number, number];
+  /** Chapter highlighted in the bottom tracker */
+  activeIdx: number;
+  /** Bottom tracker visibility */
+  barOpacity: number;
+  /** Fill (0–1) of the two connector lines between 01→02 and 02→03 */
+  segmentFill: number[];
 }
 
-const CHAPTERS = [
+export const CHAPTERS = [
   {
     num: "01",
     label: "THE HUMAN · IT STARTED AT FOURTEEN",
@@ -32,36 +39,16 @@ const CHAPTERS = [
   },
 ];
 
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const smoothstep = (a: number, b: number, x: number) => {
-  const t = clamp01((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
-
 export default function StoryChaptersSection({
-  heroProgress,
-  storyProgress,
+  opacities,
+  shifts,
+  activeIdx,
+  barOpacity,
+  segmentFill,
 }: StoryChaptersSectionProps) {
-  // Chapter 01 enters once portrait settles on left, then fades out cleanly before Stardust peaks
-  const ch0In = smoothstep(0.68, 0.96, heroProgress);
-  const ch0Out = 1 - smoothstep(0.12, 0.24, storyProgress);
-  const ch0 = ch0In * ch0Out;
-
-  // Chapter 02 fades in as Stardust organizes into the 3D Code Grid, then fades out before the Wave
-  const ch1 =
-    smoothstep(0.34, 0.46, storyProgress) *
-    (1 - smoothstep(0.64, 0.74, storyProgress));
-
-  // Chapter 03 fades in as the 3D Audio Wave forms
-  const ch2 = smoothstep(0.78, 0.9, storyProgress);
-
-  const opacities = [ch0, ch1, ch2];
-  const activeIdx = storyProgress < 0.3 ? 0 : storyProgress < 0.72 ? 1 : 2;
-  const barOpacity = smoothstep(0.72, 0.98, heroProgress);
-
   return (
     <>
-      {/* Right-Column Chapter Copy */}
+      {/* Right-column chapter copy */}
       <div
         id="human-by-design"
         className="pointer-events-none absolute inset-y-0 right-6 left-6 z-20 flex flex-col justify-center pt-10 md:left-auto md:right-12 md:w-[44%]"
@@ -69,7 +56,7 @@ export default function StoryChaptersSection({
         <div className="relative min-h-[340px]">
           {CHAPTERS.map((ch, idx) => {
             const op = opacities[idx];
-            const shiftY = (1 - op) * 24;
+            const shiftY = shifts ? shifts[idx] : (1 - op) * 24;
 
             return (
               <section
@@ -77,6 +64,7 @@ export default function StoryChaptersSection({
                 aria-hidden={op < 0.2}
                 style={{
                   opacity: op,
+                  visibility: op < 0.01 ? "hidden" : "visible",
                   transform: `translate3d(0, ${shiftY}px, 0)`,
                   pointerEvents: op > 0.35 ? "auto" : "none",
                 }}
@@ -100,7 +88,7 @@ export default function StoryChaptersSection({
                 {ch.cta && (
                   <a
                     href="#work"
-                    className="mt-8 inline-flex w-fit items-center gap-2 text-[14px] font-medium text-[#d3bfff] hover:text-white transition-colors"
+                    className="mt-8 inline-flex w-fit items-center gap-2 text-[14px] font-medium text-[#d3bfff] transition-colors hover:text-white"
                   >
                     <span>{ch.cta}</span>
                     <ArrowUpRight className="h-4 w-4" />
@@ -112,7 +100,7 @@ export default function StoryChaptersSection({
         </div>
       </div>
 
-      {/* Bottom Story Progress Bar */}
+      {/* Bottom story progress tracker */}
       <div
         style={{ opacity: barOpacity }}
         className="pointer-events-none absolute right-6 bottom-8 left-6 z-20 mx-auto hidden max-w-[1440px] items-center justify-between md:flex md:px-12"
@@ -126,9 +114,7 @@ export default function StoryChaptersSection({
             <div key={ch.num} className="flex items-center gap-4">
               <span
                 className={`transition-colors duration-300 ${
-                  activeIdx === idx
-                    ? "text-[#f4effa] font-semibold"
-                    : "text-[#6e5f85]"
+                  activeIdx === idx ? "font-semibold text-[#f4effa]" : "text-[#6e5f85]"
                 }`}
               >
                 {ch.num}
@@ -136,16 +122,8 @@ export default function StoryChaptersSection({
               {idx < CHAPTERS.length - 1 && (
                 <span className="relative block h-px w-8 overflow-hidden bg-white/15">
                   <span
-                    className="block h-full bg-[#d3bfff] transition-transform duration-300 origin-left"
-                    style={{
-                      transform: `scaleX(${
-                        activeIdx > idx
-                          ? 1
-                          : activeIdx === idx
-                          ? clamp01((storyProgress - idx * 0.45) / 0.45)
-                          : 0
-                      })`,
-                    }}
+                    className="block h-full origin-left bg-[#d3bfff]"
+                    style={{ transform: `scaleX(${segmentFill[idx] ?? 0})` }}
                   />
                 </span>
               )}
