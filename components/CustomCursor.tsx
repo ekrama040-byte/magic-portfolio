@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 
-type CursorMode = "default" | "arrow" | "pointer" | "release";
+type CursorMode = "default" | "arrow" | "pointer" | "release" | "blob";
 
 interface CustomCursorProps {
   enabled: boolean;
@@ -13,6 +13,7 @@ const TRAIL_COUNT = 5;
 
 export default function CustomCursor({ enabled }: CustomCursorProps) {
   const [mode, setMode] = useState<CursorMode>("default");
+  const [label, setLabel] = useState("Release");
   const [visible, setVisible] = useState(false);
 
   const mainRef = useRef<HTMLDivElement>(null);
@@ -39,8 +40,12 @@ export default function CustomCursor({ enabled }: CustomCursorProps) {
       const target = e.target as HTMLElement | null;
       if (!target) return;
 
-      if (target.closest('[data-cursor="release"]')) {
+      const releaseEl = target.closest<HTMLElement>("[data-cursor-label]");
+      if (releaseEl) {
         setMode("release");
+        setLabel(releaseEl.dataset.cursorLabel || "Release");
+      } else if (target.closest('[data-cursor="blob"]')) {
+        setMode("blob");
       } else if (target.closest('a, [data-cursor="arrow"]')) {
         setMode("arrow");
       } else if (
@@ -122,6 +127,8 @@ export default function CustomCursor({ enabled }: CustomCursorProps) {
         className={`fixed top-0 left-0 flex items-center justify-center rounded-full will-change-transform transition-[width,height,background-color,box-shadow] duration-300 ease-out ${
           mode === "release"
             ? "h-[64px] w-[64px] bg-[#5246f5]/92 shadow-[0_0_32px_rgba(92,80,255,0.75)] ring-1 ring-white/25 backdrop-blur-[2px]"
+            : mode === "blob"
+            ? "h-[46px] w-[46px] bg-[#5b3fd9]/85 shadow-[0_0_30px_rgba(91,63,217,0.55)] mix-blend-multiply"
             : mode === "arrow"
             ? "h-[54px] w-[54px] bg-[#564af5]/92 shadow-[0_0_28px_rgba(92,80,255,0.7)] ring-1 ring-white/20"
             : mode === "pointer"
@@ -131,7 +138,7 @@ export default function CustomCursor({ enabled }: CustomCursorProps) {
       >
         {mode === "release" && (
           <span className="text-[9px] font-semibold tracking-[0.16em] text-white uppercase select-none">
-            Release
+            {label}
           </span>
         )}
         {mode === "arrow" && (
