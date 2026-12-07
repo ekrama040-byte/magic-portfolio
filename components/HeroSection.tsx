@@ -17,7 +17,7 @@ const smoothstep = (a: number, b: number, x: number) => {
 export default function HeroSection({ isPlaying, progress }: HeroSectionProps) {
   const fadeOut = smoothstep(0.05, 0.42, progress);
   const opacity = 1 - fadeOut;
-  const shiftY = fadeOut * -24;
+  const shiftY = fadeOut * -60;
 
   return (
     <div
