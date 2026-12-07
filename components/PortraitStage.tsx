@@ -6,10 +6,13 @@ import PortraitScene3D from "./PortraitScene3D";
 
 interface PortraitStageProps {
   isPlaying: boolean;
+  /** 0 → 1 while the hero copy fades out (badges fade with it) */
+  heroFade: number;
+  /** 0 → 1 while the portrait glides right → left */
   glideProgress: number;
   scrollSignal: number;
   storySignal: number;
-  manifestoProgress?: number;
+  hideLocalStar?: boolean;
 }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -20,24 +23,25 @@ const smoothstep = (a: number, b: number, x: number) => {
 
 export default function PortraitStage({
   isPlaying,
+  heroFade,
   glideProgress,
   scrollSignal,
   storySignal,
-  manifestoProgress = 0,
+  hideLocalStar = false,
 }: PortraitStageProps) {
   const [released, setReleased] = useState(false);
   const [webglReady, setWebglReady] = useState(false);
   const handleReady = useCallback(() => setWebglReady(true), []);
 
-  const badgeOpacity =
-    (1 - smoothstep(0.0, 0.38, glideProgress)) * (1 - manifestoProgress);
-  const translateX = -47 * glideProgress;
+  // "Release the magic" + vertical tag leave together with the hero copy
+  const badgeOpacity = 1 - smoothstep(0.02, 0.32, heroFade);
+  const translateX = -50.8 * glideProgress;
   const scale = 1 - 0.22 * glideProgress;
 
   return (
     <div
       data-hero-portrait="true"
-      className="pointer-events-auto absolute top-[19%] right-[5%] z-10 h-[67%] max-h-[580px] w-[34%] min-w-[300px] will-change-transform"
+      className="pointer-events-auto absolute top-[24%] right-[5%] z-10 h-[72%] max-h-[640px] w-[34%] min-w-[300px] will-change-transform"
       style={{
         transform: `translate3d(${translateX}vw, 0, 0) scale(${scale})`,
       }}
@@ -65,14 +69,15 @@ export default function PortraitStage({
         released={released}
         scrollSignal={scrollSignal}
         storySignal={storySignal}
-        manifestoProgress={manifestoProgress}
+        hideLocalStar={hideLocalStar}
         onReady={handleReady}
       />
 
       <button
         type="button"
         data-portrait-hit="true"
-        data-cursor={released ? "RETURN" : "RELEASE"}
+        data-cursor="release"
+        data-cursor-label={released ? "Return" : "Release"}
         aria-label={
           released ? "Reassemble the portrait" : "Transform portrait into stardust"
         }
