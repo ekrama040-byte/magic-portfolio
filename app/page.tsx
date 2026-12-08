@@ -15,11 +15,15 @@ import ContactFooter from "@/components/ContactFooter";
 import StarCompanion from "@/components/StarCompanion";
 import MagicTransitionOverlay from "@/components/MagicTransitionOverlay";
 import SpellCursor from "@/components/SpellCursor";
+import { useLivingInteractions } from "@/hooks/useLivingInteractions";
 
 export default function HomePage() {
   const router = useRouter();
+  const rootRef = useRef<HTMLDivElement>(null);
   const [soundOn, setSoundOn] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+
+  useLivingInteractions(rootRef, isPaused);
 
   const transitionRef = useRef<((subtitle?: string) => Promise<void>) | null>(
     null
@@ -51,7 +55,11 @@ export default function HomePage() {
   );
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip">
+    <div
+      ref={rootRef}
+      data-motion={isPaused ? "paused" : "on"}
+      className="relative min-h-screen w-full overflow-x-clip"
+    >
       <MagicTransitionOverlay
         isPlaying={!isPaused}
         playOnMount
