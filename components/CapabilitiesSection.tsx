@@ -348,7 +348,7 @@ export default function CapabilitiesSection({
                 </span>
               </div>
 
-              <h3 className="text-[28px] leading-[1.15] font-normal tracking-[-0.04em] text-[#283c38] transition-colors duration-300 group-hover:text-[#493be5] md:text-[clamp(28px,2.4vw,38px)]">
+              <h3 data-kinetic="true" className="text-[28px] leading-[1.15] font-normal tracking-[-0.04em] text-[#283c38] transition-colors duration-300 group-hover:text-[#493be5] md:text-[clamp(28px,2.4vw,38px)]">
                 {item.title}
               </h3>
 
