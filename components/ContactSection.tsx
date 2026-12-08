@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { ArrowUpRight, Copy, Check } from "lucide-react";
-import StarSlot from "./StarSlot";
 
 const EMAIL = "hello@example.com"; // placeholder
 
@@ -59,7 +58,7 @@ export default function ContactSection() {
       </div>
 
       <div className="relative py-16">
-        <StarSlot id="contact-star" size={110} glossy trail="up" className="absolute top-[4%] right-[8%]" />
+        
         <h2
           ref={headRef}
           data-cursor="blob"
