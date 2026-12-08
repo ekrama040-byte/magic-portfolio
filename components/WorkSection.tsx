@@ -295,7 +295,7 @@ export default function WorkSection({ isPlaying }: WorkSectionProps) {
               <p className="mb-[10px] text-[7px] font-medium tracking-[0.14em] text-[#58766d] uppercase md:mb-[8px] md:text-[9px]">
                 01 / SELECTED WORK
               </p>
-              <h2 className="text-[9vw] leading-[1.1] font-normal tracking-[-0.05em] text-[#283c38] md:text-[clamp(40px,3.6vw,58px)]">
+              <h2 data-kinetic="true" className="text-[9vw] leading-[1.1] font-normal tracking-[-0.05em] text-[#283c38] md:text-[clamp(40px,3.6vw,58px)]">
                 Ideas, made{" "}
                 <em className="font-serif italic text-[#493be5]">real.</em>
               </h2>
