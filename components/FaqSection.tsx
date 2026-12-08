@@ -114,6 +114,7 @@ export default function FaqSection() {
         </p>
 
         <h2
+          data-kinetic="true"
           id="faq-title"
           className="text-[9.5vw] leading-[1.08] font-normal tracking-[-0.05em] text-[#29213a] md:text-[clamp(42px,4.2vw,66px)]"
         >
