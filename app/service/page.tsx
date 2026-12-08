@@ -752,14 +752,20 @@ export default function ServicePage() {
         }
         .svc-progress { position: fixed; top: 0; left: 0; z-index: 110; width: 100%; height: 3px; background: #493be5; pointer-events: none; transform: scaleX(0); transform-origin: left; }
 
-        .svc-hero { position: relative; overflow: hidden; padding: 180px 7% 100px; }
-        .svc-hero > p { font-size: 9px; letter-spacing: 0.16em; color: var(--journey-muted, #78638a); }
+        .svc-hero { position: relative; min-height: max(760px, 100svh); overflow: hidden; padding: 180px 7% 100px; }
+        .svc-hero > p { position: relative; z-index: 2; font-size: 9px; letter-spacing: 0.16em; color: var(--journey-muted, #78638a); }
         .svc-hero h1 { position: relative; z-index: 2; margin-top: 40px; font-family: var(--font-psychedelic), Georgia, serif; font-size: clamp(65px, 8.5vw, 142px); font-weight: 400; line-height: 1.04; letter-spacing: -0.04em; }
         .svc-hero h1 em { color: #493be5; font-style: italic; }
         .svc-hero > div { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 50px; margin-top: 40px; }
         .svc-hero > div > p { max-width: 500px; font-size: 16px; line-height: 1.8; color: var(--journey-muted, #78638a); }
         .svc-hero > div > a { flex-shrink: 0; padding-bottom: 7px; border-bottom: 1px solid #79669255; font-size: 12px; transition: color 0.3s ease, border-color 0.3s ease; }
         .svc-hero > div > a:hover { color: var(--journey-accent, #493be5); border-color: var(--journey-accent, #493be5); }
+        .svc-hero [data-hero-spark="true"] {
+          position: absolute !important;
+          top: 25% !important;
+          right: 3% !important;
+          z-index: 1 !important;
+        }
 
         .svc-section { padding: 115px 5.5%; scroll-margin-top: 86px; }
         .svc-heading-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 35px; }
@@ -840,11 +846,16 @@ export default function ServicePage() {
         .svc-root[data-motion="paused"] *, .svc-root[data-motion="paused"] *::after { transition-duration: 0s !important; animation: none !important; }
 
         @media (max-width: 767px) {
-          .svc-hero { padding: 130px 6% 65px; }
+          .svc-hero { min-height: 0; padding: 130px 6% 65px; }
           .svc-hero h1 { margin-top: 28px; font-size: 13vw; }
           .svc-hero > div { display: block; margin-top: 28px; }
           .svc-hero > div > p { font-size: 14px; }
           .svc-hero > div > a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 25px; }
+          .svc-hero [data-hero-spark="true"] {
+            top: 88px !important;
+            right: 3% !important;
+            width: 88px !important;
+          }
           .svc-section { padding: 75px 6%; }
           .svc-section-title h2 { font-size: 10.5vw; }
           .svc-section-title > p, .svc-label { font-size: 8px; }
