@@ -5,7 +5,7 @@ import { useState } from "react";
 export default function HeroSpark({ isPlaying }: { isPlaying: boolean }) {
   const [tilt, setTilt] = useState({ x: 0, y: 0, spin: 0 });
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLSpanElement>) => {
     if (!isPlaying) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
@@ -18,23 +18,24 @@ export default function HeroSpark({ isPlaying }: { isPlaying: boolean }) {
   };
 
   return (
-    <div
+    <span
+      data-hero-spark="true"
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setTilt((prev) => ({ ...prev, x: 0, y: 0 }))}
       onClick={() =>
         isPlaying && setTilt((prev) => ({ ...prev, spin: prev.spin + 90 }))
       }
       aria-hidden="true"
-      className="absolute top-[88px] right-[3%] z-[1] aspect-square w-[88px] cursor-pointer touch-pan-y select-none md:top-[25%] md:w-[clamp(220px,22vw,350px)]"
+      className="absolute top-[88px] right-[3%] z-[1] block aspect-square w-[88px] cursor-pointer touch-pan-y select-none md:top-[25%] md:w-[clamp(220px,22vw,350px)]"
     >
-      <div
+      <span
         style={{
           transform: `translate3d(${tilt.x.toFixed(1)}px, ${tilt.y.toFixed(
             1
           )}px, 0) rotate(${(-12 + tilt.spin).toFixed(1)}deg)`,
           transition: "transform 0.65s cubic-bezier(0.16, 1, 0.3, 1)",
         }}
-        className="relative h-full w-full"
+        className="relative block h-full w-full"
       >
         {/* Deep lilac offset shadow (5px 8px #a995c6) */}
         <svg
@@ -62,7 +63,7 @@ export default function HeroSpark({ isPlaying }: { isPlaying: boolean }) {
         >
           <path d="M50 0C56 32 68 44 100 50C68 56 56 68 50 100C44 68 32 56 0 50C32 44 44 32 50 0Z" />
         </svg>
-      </div>
-    </div>
+      </span>
+    </span>
   );
 }
