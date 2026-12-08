@@ -14,9 +14,6 @@ import MagicTransitionOverlay from "@/components/MagicTransitionOverlay";
 import ContactFooter from "@/components/ContactFooter";
 import { BLOG_POSTS, type BlogPost } from "@/lib/blogPosts";
 
-const DISPLAY_FONT =
-  'var(--font-psychedelic), "Fraunces", "Playfair Display", Georgia, serif';
-
 const TOPICS = [
   "All",
   "AI-Native",
@@ -68,34 +65,248 @@ function stopVars(s: (typeof ATMOSPHERE_STOPS)[number]) {
   };
 }
 
-function PostCover({ post }: { post: BlogPost }) {
+function KineticWords({ text }: { text: string }) {
+  const words = text.split(" ");
+  return (
+    <>
+      {words.map((word, wIdx) => (
+        <span
+          key={wIdx}
+          className={`inline-block ${wIdx < words.length - 1 ? "mr-[0.26em]" : ""}`}
+        >
+          {Array.from(word).map((ch, cIdx) => (
+            <span
+              key={cIdx}
+              className="blog-magic-letter relative inline-block will-change-transform"
+              aria-hidden="true"
+            >
+              {ch}
+            </span>
+          ))}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function BlogCard({
+  post,
+  isPaused,
+  onNavigate,
+}: {
+  post: BlogPost;
+  isPaused: boolean;
+  onNavigate: (href: string, subtitle?: string) => void;
+}) {
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  const imageWrapRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [failed, setFailed] = useState(false);
 
-  if (failed || !post.coverImage) {
-    return (
-      <>
-        <span
-          style={{ fontFamily: DISPLAY_FONT }}
-          className="text-[26vw] tracking-[-0.05em] transition-transform duration-700 group-hover:scale-[1.045] md:text-[clamp(40px,8vw,140px)]"
-        >
-          {post.fallbackLabel}
-        </span>
-        <span className="absolute bottom-[22px] left-[25px] text-[8px] tracking-[0.12em]">
-          FIELD NOTES / MARYL GONZALEZ
-        </span>
-      </>
+  // Elastic 3D pointer wave on image hover + synced footer-style kinetic wave on title
+  useEffect(() => {
+    const card = cardRef.current;
+    const imgWrap = imageWrapRef.current;
+    const titleEl = titleRef.current;
+    if (!card || !imgWrap || !titleEl || isPaused) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const chars = Array.from(
+      titleEl.querySelectorAll<HTMLElement>(".blog-magic-letter")
     );
-  }
+    let imgRect: DOMRect | null = null;
+    let charCenters: number[] = [];
+
+    const measure = () => {
+      imgRect = imgWrap.getBoundingClientRect();
+      charCenters = chars.map((c) => {
+        const r = c.getBoundingClientRect();
+        return r.left + r.width / 2;
+      });
+    };
+
+    const onImgEnter = () => {
+      measure();
+    };
+
+    const onImgMove = (e: PointerEvent) => {
+      if (!imgRect) measure();
+      if (!imgRect) return;
+
+      const nx = (e.clientX - imgRect.left) / imgRect.width - 0.5;
+      const ny = (e.clientY - imgRect.top) / imgRect.height - 0.5;
+
+      // Elastic float + 3D tilt on the image itself
+      gsap.to(imgWrap, {
+        y: -12,
+        rotationY: nx * 12,
+        rotationX: -(ny * 10),
+        rotationZ: nx * 2.2,
+        scale: 1.025,
+        transformPerspective: 1000,
+        duration: 0.55,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+      imgWrap.style.setProperty("--light-x", `${(nx + 0.5) * 100}%`);
+      imgWrap.style.setProperty("--light-y", `${(ny + 0.5) * 100}%`);
+
+      // Footer-style kinetic letter wave synced to cursor X across the image
+      chars.forEach((c, i) => {
+        const dx = e.clientX - charCenters[i];
+        const a = Math.exp(-(dx * dx) / 12000);
+        gsap.to(c, {
+          y: -(14 * a),
+          rotation: a * dx * 0.06,
+          color: a > 0.45 ? "#8170df" : "",
+          duration: 0.55,
+          ease: "power3.out",
+          overwrite: true,
+        });
+      });
+    };
+
+    const onImgLeave = () => {
+      gsap.to(imgWrap, {
+        y: 0,
+        rotationX: 0,
+        rotationY: 0,
+        rotationZ: 0,
+        scale: 1,
+        duration: 0.9,
+        ease: "elastic.out(1, 0.5)",
+        overwrite: "auto",
+      });
+      gsap.to(chars, {
+        y: 0,
+        rotation: 0,
+        clearProps: "color",
+        duration: 0.8,
+        ease: "elastic.out(1, 0.5)",
+        overwrite: true,
+      });
+    };
+
+    const onTitleMove = (e: PointerEvent) => {
+      if (!charCenters.length) measure();
+      chars.forEach((c, i) => {
+        const dx = e.clientX - charCenters[i];
+        const a = Math.exp(-(dx * dx) / 10000);
+        gsap.to(c, {
+          y: -(16 * a),
+          rotation: a * dx * 0.07,
+          color: a > 0.5 ? "#8170df" : "",
+          duration: 0.55,
+          ease: "power3.out",
+          overwrite: true,
+        });
+      });
+    };
+
+    const onTitleLeave = () => {
+      gsap.to(chars, {
+        y: 0,
+        rotation: 0,
+        clearProps: "color",
+        duration: 0.8,
+        ease: "elastic.out(1, 0.5)",
+        overwrite: true,
+      });
+    };
+
+    imgWrap.addEventListener("pointerenter", onImgEnter);
+    imgWrap.addEventListener("pointermove", onImgMove);
+    imgWrap.addEventListener("pointerleave", onImgLeave);
+    titleEl.addEventListener("pointerenter", measure);
+    titleEl.addEventListener("pointermove", onTitleMove);
+    titleEl.addEventListener("pointerleave", onTitleLeave);
+
+    return () => {
+      imgWrap.removeEventListener("pointerenter", onImgEnter);
+      imgWrap.removeEventListener("pointermove", onImgMove);
+      imgWrap.removeEventListener("pointerleave", onImgLeave);
+      titleEl.removeEventListener("pointerenter", measure);
+      titleEl.removeEventListener("pointermove", onTitleMove);
+      titleEl.removeEventListener("pointerleave", onTitleLeave);
+      gsap.killTweensOf([imgWrap, ...chars]);
+      gsap.set([imgWrap, ...chars], { clearProps: "transform,color" });
+    };
+  }, [isPaused]);
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={post.coverImage}
-      alt={post.title}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
-    />
+    <Link
+      ref={cardRef}
+      href={`/blog/${post.slug}`}
+      onClick={(e) => {
+        e.preventDefault();
+        onNavigate(`/blog/${post.slug}`, "FIELD NOTES · MARYL GONZALEZ");
+      }}
+      data-cursor="READ"
+      className="group block"
+    >
+      <div
+        ref={imageWrapRef}
+        className="relative flex aspect-[1.6] items-center justify-center overflow-hidden rounded-[4px] bg-[radial-gradient(at_25%_20%,#d7b5ed,transparent_65%),#ded8f5] text-[#493be5] will-change-transform [transform-style:preserve-3d]"
+      >
+        {failed || !post.coverImage ? (
+          <>
+            <span className="font-serif text-[26vw] tracking-[-0.05em] transition-transform duration-700 group-hover:scale-[1.045] md:text-[clamp(40px,8vw,140px)]">
+              {post.fallbackLabel}
+            </span>
+            <span className="absolute bottom-[22px] left-[25px] text-[8px] tracking-[0.12em]">
+              FIELD NOTES / MARYL GONZALEZ
+            </span>
+          </>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={post.coverImage}
+            alt={post.title}
+            loading="lazy"
+            onError={() => setFailed(true)}
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
+          />
+        )}
+
+        {/* Specular light sheen following pointer */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-0 mix-blend-soft-light transition-opacity duration-500 group-hover:opacity-100"
+          style={{
+            background:
+              "radial-gradient(circle at var(--light-x, 50%) var(--light-y, 50%), rgba(255,255,255,0.6), transparent 60%)",
+          }}
+        />
+      </div>
+
+      <p className="mt-[25px] text-[8px] leading-[1.6] tracking-[0.15em] text-[var(--journey-muted,#78638a)] md:text-[9px]">
+        {post.tags.slice(0, 3).join(" / ")}
+      </p>
+
+      <h3
+        ref={titleRef}
+        aria-label={post.title}
+        className="my-[14px] font-serif text-[30px] leading-[1.15] font-normal transition-colors md:text-[clamp(25px,2.6vw,40px)]"
+      >
+        <KineticWords text={post.title} />
+      </h3>
+
+      <p className="text-[13px] leading-[1.8] text-[var(--journey-muted,#78638a)]">
+        {post.excerpt}
+      </p>
+
+      <span className="mt-[25px] flex items-center gap-[12px] text-[10px]">
+        <time dateTime={post.dateISO}>{post.date}</time>
+        <span>·</span>
+        <span>{post.readTime}</span>
+        <ArrowUpRight
+          size={18}
+          aria-hidden="true"
+          className="ml-auto transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
+        />
+      </span>
+    </Link>
   );
 }
 
@@ -362,8 +573,7 @@ export default function BlogPage() {
 
           <h1
             data-page-title="true"
-            style={{ fontFamily: DISPLAY_FONT }}
-            className="relative z-10 mt-[28px] max-w-[78%] text-[13vw] leading-[1.04] font-normal tracking-[-0.04em] md:mt-[40px] md:max-w-[72%] md:text-[clamp(65px,8.5vw,142px)]"
+            className="relative z-10 mt-[28px] max-w-[78%] font-serif text-[13vw] leading-[1.04] font-normal tracking-[-0.04em] md:mt-[40px] md:max-w-[72%] md:text-[clamp(65px,8.5vw,142px)]"
           >
             Thinking out loud.
             <br />
@@ -440,49 +650,12 @@ export default function BlogPage() {
 
           <div className="grid grid-cols-1 gap-[36px] md:grid-cols-2 md:gap-x-[5%] md:gap-y-[70px]">
             {filtered.map((post) => (
-              <Link
+              <BlogCard
                 key={post.slug}
-                href={`/blog/${post.slug}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigateWithMagic(
-                    `/blog/${post.slug}`,
-                    "FIELD NOTES · MARYL GONZALEZ"
-                  );
-                }}
-                data-cursor="READ"
-                className="group block"
-              >
-                <div className="relative flex aspect-[1.6] items-center justify-center overflow-hidden bg-[radial-gradient(at_25%_20%,#d7b5ed,transparent_65%),#ded8f5] text-[#493be5]">
-                  <PostCover post={post} />
-                </div>
-
-                <p className="mt-[25px] text-[8px] leading-[1.6] tracking-[0.15em] text-[var(--journey-muted,#78638a)] md:text-[9px]">
-                  {post.tags.slice(0, 3).join(" / ")}
-                </p>
-
-                <h3
-                  style={{ fontFamily: DISPLAY_FONT }}
-                  className="my-[14px] text-[30px] leading-[1.15] font-normal transition-colors group-hover:text-[var(--journey-accent,#493be5)] md:text-[clamp(25px,2.6vw,40px)]"
-                >
-                  {post.title}
-                </h3>
-
-                <p className="text-[13px] leading-[1.8] text-[var(--journey-muted,#78638a)]">
-                  {post.excerpt}
-                </p>
-
-                <span className="mt-[25px] flex items-center gap-[12px] text-[10px]">
-                  <time dateTime={post.dateISO}>{post.date}</time>
-                  <span>·</span>
-                  <span>{post.readTime}</span>
-                  <ArrowUpRight
-                    size={18}
-                    aria-hidden="true"
-                    className="ml-auto transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
-                  />
-                </span>
-              </Link>
+                post={post}
+                isPaused={isPaused}
+                onNavigate={navigateWithMagic}
+              />
             ))}
           </div>
 
