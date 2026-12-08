@@ -60,6 +60,7 @@ export default function AboutSection() {
           </p>
 
           <h2
+            data-kinetic="true"
             id="about-title"
             className="text-[9vw] leading-[1.12] font-normal tracking-[-0.05em] text-[#283c38] md:text-[clamp(38px,3.6vw,58px)]"
           >
