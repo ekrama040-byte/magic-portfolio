@@ -40,7 +40,7 @@ export default function HeroSection({ isPlaying, progress }: HeroSectionProps) {
       <h1 className="font-magic text-[clamp(3.1rem,6.5vw,6rem)] leading-[0.98] font-bold tracking-[-0.025em]">
         <span className="block text-[#f5f0fa]">Thoughtful</span>
         <span className="block text-[#f5f0fa]">by design.</span>
-        <span className="mt-1 block pl-6 sm:pl-14 md:pl-20 italic font-semibold">
+        <span data-kinetic="true" className="mt-1 block pl-6 sm:pl-14 md:pl-20 italic font-semibold">
           <MagicText text="A little magic." isPlaying={isPlaying} />
         </span>
       </h1>
