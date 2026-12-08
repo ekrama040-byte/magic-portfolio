@@ -111,9 +111,9 @@ export default function ManifestoSection({
         <p className="text-[7px] font-medium tracking-[0.08em] text-[#806479] uppercase md:text-[9px] md:tracking-[0.14em]">
           GOOD DESIGN MAKES SENSE. GREAT DESIGN MAKES YOU FEEL.
         </p>
-
+         
         {/* Main Statement */}
-        <h2 className="mt-[25px] font-sans text-[8.2vw] leading-[1.25] font-normal tracking-[-0.05em] text-[#39273d] md:mt-[36px] md:text-[clamp(36px,4.5vw,78px)] md:leading-[1.17]">
+        <h2 data-kinetic="true" data-scroll-type="true" className="mt-[25px] font-sans text-[8.2vw] leading-[1.25] font-normal tracking-[-0.05em] text-[#39273d] md:mt-[36px] md:text-[clamp(36px,4.5vw,78px)] md:leading-[1.17]">
           <span style={{ opacity: wordOpacity(0) }}>Equal </span>
           <span style={{ opacity: wordOpacity(1) }}>parts </span>
           <span
